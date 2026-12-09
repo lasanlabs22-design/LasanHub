@@ -71,7 +71,8 @@ export default function MyHoardingsScreen() {
         }
         onBack={() => navigation.goBack()}
         right={
-          hoardings?.length ? (
+          // Always reachable — even when the list couldn't load
+          hoardings?.length || error ? (
             <TouchableOpacity
               style={styles.addBtn}
               onPress={add}
@@ -125,6 +126,11 @@ export default function MyHoardingsScreen() {
                   variant="outline"
                   onPress={load}
                   style={{ marginTop: 20, alignSelf: "stretch" }}
+                />
+                <Button
+                  label="Add a hoarding"
+                  onPress={add}
+                  style={{ marginTop: 10, alignSelf: "stretch" }}
                 />
               </EmptyState>
             ) : (
