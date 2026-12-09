@@ -18,7 +18,7 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { colors, tint } from "../theme/colors";
 import { fonts, size } from "../theme/typography";
 import { useAuth } from "../context/AuthContext";
-import { roleMeta } from "../data/roles";
+import { roleMeta, vendorTypeOf } from "../data/roles";
 import { sendRequest } from "../api/client";
 import { messageSupport, openPrivacyPolicy } from "../lib/support";
 import { APP_VERSION } from "../config";
@@ -218,7 +218,26 @@ export default function SettingsScreen() {
             </>
           )}
 
-          {profile.role === "vendor" && (
+          {/* Hoarding vendors have no GST or rate card to show */}
+          {profile.role === "vendor" &&
+            vendorTypeOf(profile.services) === "hoardings" && (
+              <>
+                <Row
+                  icon="office-building-outline"
+                  label="Company"
+                  value={profile.company_name}
+                />
+                <Row
+                  icon="billboard"
+                  label="Vendor type"
+                  value="Hoardings"
+                  last
+                />
+              </>
+            )}
+
+          {profile.role === "vendor" &&
+            vendorTypeOf(profile.services) !== "hoardings" && (
             <>
               <Row
                 icon="office-building-outline"

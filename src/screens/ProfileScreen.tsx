@@ -26,6 +26,9 @@ import {
   Role,
   roleMeta,
   VENDOR_SERVICES,
+  VENDOR_TYPES,
+  VendorType,
+  vendorTypeOf,
   FREELANCER_SKILLS,
   CREATOR_CATEGORIES,
 } from "../data/roles";
@@ -78,9 +81,20 @@ export default function ProfileScreen({
   );
 
   /* Vendor */
+  const [vendorType, setVendorType] = useState<VendorType | null>(
+    profile?.role === "vendor" ? vendorTypeOf(profile.services) : null,
+  );
   const [companyName, setCompanyName] = useState(profile?.company_name || "");
   const [gst, setGst] = useState(profile?.gst_number || "");
   const [services, setServices] = useState<string[]>(profile?.services || []);
+
+  /** Hoardings and Printing stand for one service; Other picks its own */
+  const pickVendorType = (type: VendorType) => {
+    if (type === vendorType) return;
+    const service = VENDOR_TYPES.find((t) => t.key === type)?.service;
+    setVendorType(type);
+    setServices(service ? [service] : []);
+  };
 
   /* Freelancer */
   const [portfolio, setPortfolio] = useState(profile?.portfolio_url || "");
@@ -108,6 +122,7 @@ export default function ProfileScreen({
 
   /* What each role must fill in before Submit lights up */
   const hasCity = city.trim().length > 1;
+  const isHoardings = role === "vendor" && vendorType === "hoardings";
   const roleReady =
     role === "influencer"
       ? instagram.trim().length > 1 &&
@@ -116,10 +131,11 @@ export default function ProfileScreen({
         hasCity &&
         Number(rate) > 0
       : role === "vendor"
-        ? companyName.trim().length > 1 &&
+        ? !!vendorType &&
+          companyName.trim().length > 1 &&
           services.length > 0 &&
-          gst.trim().length > 4 &&
-          hasCity
+          hasCity &&
+          (isHoardings || gst.trim().length > 4)
         : skills.length > 0 && portfolio.trim().length > 4 && hasCity;
 
   const ready = !uploading && name.trim().length > 1 && roleReady;
@@ -198,7 +214,10 @@ export default function ProfileScreen({
         ratePerPost: role === "influencer" && rate ? Number(rate) : undefined,
 
         companyName: role === "vendor" ? companyName.trim() : undefined,
-        gstNumber: role === "vendor" ? gst.trim() || undefined : undefined,
+        gstNumber:
+          role === "vendor" && !isHoardings
+            ? gst.trim() || undefined
+            : undefined,
         services: role === "vendor" ? services : undefined,
 
         portfolioUrl:
@@ -206,7 +225,9 @@ export default function ProfileScreen({
         skills: role === "freelancer" ? skills : undefined,
 
         rateCard:
-          role !== "influencer" ? rateCard.trim() || undefined : undefined,
+          role !== "influencer" && vendorType !== "hoardings"
+            ? rateCard.trim() || undefined
+            : undefined,
       });
 
       await refreshProfile();
@@ -407,6 +428,60 @@ export default function ProfileScreen({
           {/* ---------------- Vendor ---------------- */}
           {role === "vendor" && (
             <>
+              <Text style={styles.groupLabel}>What kind of vendor are you? *</Text>
+              <View style={styles.typeList}>
+                {VENDOR_TYPES.map((t) => {
+                  const active = vendorType === t.key;
+                  return (
+                    <TouchableOpacity
+                      key={t.key}
+                      style={[styles.typeCard, active && styles.typeCardActive]}
+                      activeOpacity={0.85}
+                      onPress={() => pickVendorType(t.key)}
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: active }}
+                    >
+                      <View
+                        style={[
+                          styles.typeIcon,
+                          active && { backgroundColor: colors.primary },
+                        ]}
+                      >
+                        <MaterialCommunityIcons
+                          name={t.icon as any}
+                          size={20}
+                          color={active ? colors.white : colors.textMid}
+                        />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.typeTitle}>{t.label}</Text>
+                        <Text style={styles.typeText}>{t.tagline}</Text>
+                      </View>
+                      <MaterialCommunityIcons
+                        name={active ? "radiobox-marked" : "radiobox-blank"}
+                        size={20}
+                        color={active ? colors.primary : colors.border}
+                      />
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+
+              {vendorType === "hoardings" && (
+                <View style={styles.typeNote}>
+                  <MaterialCommunityIcons
+                    name="information-outline"
+                    size={16}
+                    color={colors.primary}
+                  />
+                  <Text style={styles.typeNoteText}>
+                    Once your profile is approved, you can list each of your
+                    hoarding sites — photos, size, location and price. Our team
+                    checks every site before it shows up on Lasan Mart.
+                  </Text>
+                </View>
+              )}
+
               <Field
                 label="Company name *"
                 value={companyName}
@@ -415,45 +490,63 @@ export default function ProfileScreen({
                 maxLength={120}
               />
 
-              <Text style={styles.groupLabel}>What do you offer? *</Text>
-              <View style={styles.chipWrap}>
-                {VENDOR_SERVICES.map((s) => (
-                  <Chip
-                    key={s}
-                    label={s}
-                    active={services.includes(s)}
-                    onPress={() => toggle(services, setServices, s)}
-                  />
-                ))}
-              </View>
+              {vendorType === "other" && (
+                <>
+                  <Text style={styles.groupLabel}>What do you offer? *</Text>
+                  <View style={styles.chipWrap}>
+                    {VENDOR_SERVICES.map((s) => (
+                      <Chip
+                        key={s}
+                        label={s}
+                        active={services.includes(s)}
+                        onPress={() => toggle(services, setServices, s)}
+                      />
+                    ))}
+                  </View>
+                </>
+              )}
 
-              <View style={[styles.row, { marginTop: 20 }]}>
-                <View style={{ flex: 1 }}>
-                  <Field
-                    label="GST number *"
-                    value={gst}
-                    onChangeText={(t) => setGst(t.toUpperCase())}
-                    placeholder="22AAAAA0000A1Z5"
-                    autoCapitalize="characters"
-                    autoCorrect={false}
-                    maxLength={15}
-                  />
-                </View>
-                <View style={{ width: 12 }} />
+              <View
+                style={[styles.row, { marginTop: vendorType === "other" ? 20 : 0 }]}
+              >
+                {/* Hoarding vendors don't need a GST number */}
+                {!isHoardings && (
+                  <>
+                    <View style={{ flex: 1 }}>
+                      <Field
+                        label="GST number *"
+                        value={gst}
+                        onChangeText={(t) => setGst(t.toUpperCase())}
+                        placeholder="22AAAAA0000A1Z5"
+                        autoCapitalize="characters"
+                        autoCorrect={false}
+                        maxLength={15}
+                      />
+                    </View>
+                    <View style={{ width: 12 }} />
+                  </>
+                )}
                 <View style={{ flex: 1 }}>
                   <CityField value={city} onChangeText={setCity} />
                 </View>
               </View>
 
-              <Field
-                label="Rate card"
-                value={rateCard}
-                onChangeText={setRateCard}
-                placeholder="e.g. Hoarding 20x10 — ₹18,000/month. Printing at ₹12/sqft."
-                multiline
-                maxLength={500}
-                hint="Rough pricing helps our team quote faster"
-              />
+              {/* Hoarding vendors price each site on its own listing */}
+              {vendorType !== "hoardings" && (
+                <Field
+                  label="Rate card"
+                  value={rateCard}
+                  onChangeText={setRateCard}
+                  placeholder={
+                    vendorType === "printing"
+                      ? "e.g. Flex ₹12/sqft. Vinyl ₹35/sqft. 1,000 brochures ₹4,500."
+                      : "e.g. Hoarding 20x10 — ₹18,000/month. Printing at ₹12/sqft."
+                  }
+                  multiline
+                  maxLength={500}
+                  hint="Rough pricing helps our team quote faster"
+                />
+              )}
             </>
           )}
 
@@ -671,6 +764,57 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   chipWrap: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+
+  typeList: { gap: 10, marginBottom: 18 },
+  typeCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    borderRadius: 16,
+    padding: 13,
+    backgroundColor: colors.white,
+  },
+  typeCardActive: {
+    borderColor: colors.primary,
+    backgroundColor: colors.primarySoft,
+  },
+  typeIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: colors.surface,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  typeTitle: {
+    fontFamily: fonts.semibold,
+    fontSize: size.base,
+    color: colors.textDark,
+  },
+  typeText: {
+    fontFamily: fonts.regular,
+    fontSize: size.sm,
+    color: colors.textMid,
+    marginTop: 1,
+  },
+  typeNote: {
+    flexDirection: "row",
+    gap: 8,
+    backgroundColor: colors.primarySoft,
+    borderRadius: 12,
+    padding: 12,
+    marginTop: -6,
+    marginBottom: 18,
+  },
+  typeNoteText: {
+    flex: 1,
+    fontFamily: fonts.regular,
+    fontSize: size.sm,
+    lineHeight: 18,
+    color: colors.textMid,
+  },
 
   row: { flexDirection: "row", marginTop: 20 },
 

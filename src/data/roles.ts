@@ -58,6 +58,69 @@ export const VENDOR_SERVICES = [
 ];
 
 /**
+ * The first thing a vendor picks. "Hoardings" vendors list each of
+ * their sites in the app (the console approves them before Lasan Mart
+ * shows them); "Other" keeps the original services form.
+ *
+ * Hoardings and Printing are stored as the matching VENDOR_SERVICES
+ * label, so request matching in the console keeps working unchanged.
+ */
+export type VendorType = "hoardings" | "printing" | "other";
+
+export const VENDOR_TYPES: {
+  key: VendorType;
+  label: string;
+  tagline: string;
+  icon: string;
+  /** The VENDOR_SERVICES entry this type stands for */
+  service?: string;
+}[] = [
+  {
+    key: "hoardings",
+    label: "Hoardings",
+    tagline: "You own or manage hoarding sites",
+    icon: "billboard",
+    service: "Hoardings",
+  },
+  {
+    key: "printing",
+    label: "Printing",
+    tagline: "Flex, vinyl, banners, brochures",
+    icon: "printer-outline",
+    service: "Print Media",
+  },
+  {
+    key: "other",
+    label: "Other",
+    tagline: "Events, field teams, LED, transit and more",
+    icon: "dots-horizontal-circle-outline",
+  },
+];
+
+/** Works out the type of a saved vendor from their services */
+export function vendorTypeOf(services: string[] | null | undefined): VendorType {
+  const list = services || [];
+  if (list.length === 1 && list[0] === "Hoardings") return "hoardings";
+  if (list.length === 1 && list[0] === "Print Media") return "printing";
+  return "other";
+}
+
+/** Kinds of hoarding — must match MEDIA_TYPES in the admin console */
+export const HOARDING_MEDIA_TYPES = [
+  "Billboard",
+  "Unipole",
+  "Gantry",
+  "Bus Shelter",
+  "LED Screen",
+  "Pole Kiosk",
+  "Wall Wrap",
+  "Other",
+];
+
+/** Must match ILLUMINATION in the admin console */
+export const HOARDING_LIGHTING = ["Front-lit", "Back-lit", "Non-lit", "Digital"];
+
+/**
  * What a freelancer can offer. Must match freelancerServices in
  * Lasan Mart character for character — the admin console matches a
  * business's request to freelancers on this exact text.
