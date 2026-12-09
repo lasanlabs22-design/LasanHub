@@ -1,5 +1,6 @@
 import { CreatorProfile } from "../api/client";
 import { colors } from "../theme/colors";
+import { vendorTypeOf } from "../data/roles";
 
 type Item = { key: string; label: string; done: boolean };
 
@@ -58,7 +59,13 @@ export function profileStrength(p: CreatorProfile): {
     ],
   };
 
-  const items = [...shared, ...(byRole[p.role] || byRole.influencer)];
+  // Hoarding vendors skip GST and rate card — each site has its own price
+  const roleItems =
+    p.role === "vendor" && vendorTypeOf(p.services) === "hoardings"
+      ? byRole.vendor.filter((i) => i.key === "company")
+      : byRole[p.role] || byRole.influencer;
+
+  const items = [...shared, ...roleItems];
   const done = items.filter((i) => i.done).length;
 
   return {

@@ -25,6 +25,8 @@ import WorkScreen from "../screens/WorkScreen";
 import NotificationsScreen from "../screens/NotificationsScreen";
 import FaqScreen from "../screens/FaqScreen";
 import OfflineScreen from "../screens/OfflineScreen";
+import MyHoardingsScreen from "../screens/MyHoardingsScreen";
+import HoardingFormScreen from "../screens/HoardingFormScreen";
 import { usePartnerPush } from "../hooks/usePartnerPush";
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -198,6 +200,8 @@ export default function AppNavigator() {
               component={NotificationsScreen}
             />
             <Stack.Screen name="Faq" component={FaqScreen} />
+            <Stack.Screen name="Hoardings" component={MyHoardingsScreen} />
+            <Stack.Screen name="HoardingForm" component={HoardingFormScreen} />
           </>
         )}
       </Stack.Navigator>

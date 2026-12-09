@@ -18,7 +18,7 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { colors, statusMeta } from "../theme/colors";
 import { fonts, size, TIGHT_SCALE } from "../theme/typography";
 import { useAuth } from "../context/AuthContext";
-import { roleMeta, Role } from "../data/roles";
+import { roleMeta, Role, vendorTypeOf } from "../data/roles";
 import StrengthCard from "../components/StrengthCard";
 import { fetchUnreadCount, CreatorProfile } from "../api/client";
 import type { RootNavigation } from "../navigation/types";
@@ -33,7 +33,7 @@ const LIVE_TEXT: Record<Role, string> = {
 };
 
 /** The three steps, told in each role's own language */
-const STEPS: Record<Role, { t: string; d: string }[]> = {
+const STEPS: Record<Role | "hoardings", { t: string; d: string }[]> = {
   influencer: [
     {
       t: "Create your profile",
@@ -57,6 +57,17 @@ const STEPS: Record<Role, { t: string; d: string }[]> = {
     {
       t: "We send you jobs",
       d: "Real briefs from clients who have already paid",
+    },
+  ],
+  hoardings: [
+    {
+      t: "List your hoardings",
+      d: "Photos, size, location and monthly price",
+    },
+    { t: "We check each site", d: "Our team reviews every listing" },
+    {
+      t: "Businesses book them",
+      d: "Approved sites show on Lasan Mart",
     },
   ],
   freelancer: [
@@ -113,6 +124,12 @@ export default function HomeScreen() {
 
   const status = statusMeta[profile.status] || statusMeta.none;
   const meta = roleMeta(profile.role);
+
+  // Paused vendors can't list; pending ones can, the team reviews both
+  const isHoardingVendor =
+    profile.role === "vendor" &&
+    vendorTypeOf(profile.services) === "hoardings" &&
+    (profile.status === "approved" || profile.status === "pending");
 
   const shownPhone = phone || profile.phone;
   const phoneLine = shownPhone ? `+91 ${shownPhone}` : "";
@@ -233,6 +250,37 @@ export default function HomeScreen() {
           </Text>
         </LinearGradient>
 
+        {/* Hoarding vendors list their sites here */}
+        {isHoardingVendor && (
+          <TouchableOpacity
+            style={styles.hoardingsCard}
+            activeOpacity={0.88}
+            onPress={() => navigation.navigate("Hoardings")}
+            accessibilityRole="button"
+            accessibilityLabel="My hoardings"
+          >
+            <View style={styles.hoardingsIcon}>
+              <MaterialCommunityIcons
+                name="billboard"
+                size={22}
+                color={colors.primary}
+              />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.hoardingsTitle}>My hoardings</Text>
+              <Text style={styles.hoardingsText}>
+                List your sites with photos, size and price. Approved ones
+                show on Lasan Mart.
+              </Text>
+            </View>
+            <MaterialCommunityIcons
+              name="chevron-right"
+              size={22}
+              color={colors.textLight}
+            />
+          </TouchableOpacity>
+        )}
+
         {/* How complete their profile is */}
         <StrengthCard
           profile={profile}
@@ -245,7 +293,12 @@ export default function HomeScreen() {
         </Text>
 
         <View style={styles.stepsCard}>
-          {STEPS[profile.role].map((step, i) => (
+          {STEPS[
+            profile.role === "vendor" &&
+            vendorTypeOf(profile.services) === "hoardings"
+              ? "hoardings"
+              : profile.role
+          ].map((step, i) => (
             <View key={step.t} style={[styles.step, i > 0 && styles.stepGap]}>
               <View style={styles.stepNum}>
                 <Text style={styles.stepNumText} maxFontSizeMultiplier={TIGHT_SCALE}>
@@ -378,6 +431,36 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     color: "rgba(255,255,255,0.8)",
     marginTop: 8,
+  },
+
+  hoardingsCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 13,
+    backgroundColor: colors.primarySoft,
+    borderRadius: 18,
+    padding: 16,
+    marginTop: 16,
+  },
+  hoardingsIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    backgroundColor: colors.white,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  hoardingsTitle: {
+    fontFamily: fonts.semibold,
+    fontSize: size.lg,
+    color: colors.textDark,
+  },
+  hoardingsText: {
+    fontFamily: fonts.regular,
+    fontSize: size.sm,
+    lineHeight: 18,
+    color: colors.textMid,
+    marginTop: 2,
   },
 
   sectionLabel: {

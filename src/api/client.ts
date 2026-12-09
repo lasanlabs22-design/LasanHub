@@ -220,13 +220,16 @@ type UploadSignature = {
  * XMLHttpRequest rather than fetch — React Native's fetch can't send
  * a file URI in FormData.
  */
-export async function uploadPhoto(uri: string): Promise<string> {
+export async function uploadPhoto(
+  uri: string,
+  kind: "photo" | "hoarding" = "photo",
+): Promise<string> {
   // Already a web URL — Google sign-in photos arrive like this
   if (uri.startsWith("http")) return uri;
 
   const sig: UploadSignature = await request("/uploads/signature", {
     method: "POST",
-    body: JSON.stringify({ kind: "photo" }),
+    body: JSON.stringify({ kind }),
   });
 
   if (!sig?.signature) throw new ApiError("Could not upload the photo.");
@@ -280,10 +283,96 @@ export async function uploadPhoto(uri: string): Promise<string> {
   });
 }
 
+/**
+ * A hoarding a vendor listed. Same shape the console and Lasan Mart
+ * read, plus the review fields. Lasan Mart only ever shows "live" ones,
+ * so a vendor's listing stays off the app until the team approves it.
+ */
+export type HoardingStatus = "pending" | "live" | "hidden" | "rejected";
+
+export type VendorHoarding = {
+  id: string;
+  title: string;
+  media_type: string;
+  city: string;
+  area: string;
+  address: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  width_ft: number | null;
+  height_ft: number | null;
+  illumination: string | null;
+  facing: string | null;
+  traffic: string | null;
+  price_per_month: number | null;
+  min_months: number | null;
+  availability: "available" | "booked";
+  /** YYYY-MM-DD */
+  available_from: string | null;
+  photos: string[];
+  description: string | null;
+  status: HoardingStatus;
+  review_note: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+/** Same field names the console sends to /admin/hoardings */
+export type HoardingInput = {
+  title: string;
+  mediaType: string;
+  city: string;
+  area: string;
+  address: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  widthFt: number | null;
+  heightFt: number | null;
+  illumination: string | null;
+  facing: string | null;
+  traffic: string | null;
+  pricePerMonth: number | null;
+  minMonths: number | null;
+  availability: "available" | "booked";
+  availableFrom: string | null;
+  description: string | null;
+  photos: string[];
+};
+
+/** Everything this vendor has listed, whatever its review state */
+export async function fetchMyHoardings(): Promise<VendorHoarding[]> {
+  const data = await request("/influencers/hoardings");
+  return data.hoardings || [];
+}
+
+/**
+ * Adds a hoarding (send every field), or edits one. Editing details
+ * sends it back to review; sending only availability fields doesn't.
+ */
+export async function saveHoarding(
+  input: Partial<HoardingInput>,
+  id?: string,
+): Promise<VendorHoarding> {
+  const data = await request(
+    id
+      ? `/influencers/hoardings/${encodeURIComponent(id)}`
+      : "/influencers/hoardings",
+    { method: id ? "PATCH" : "POST", body: JSON.stringify(input) },
+  );
+  return data.hoarding;
+}
+
+export async function deleteHoarding(id: string): Promise<void> {
+  await request(`/influencers/hoardings/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
+}
+
 export type PartnerNotification = {
   id: string;
   assignment_id: string | null;
-  type: "work" | "profile";
+  /** hoarding — one of a vendor's listings was approved or sent back */
+  type: "work" | "profile" | "hoarding";
   title: string;
   body: string;
   read_at: string | null;

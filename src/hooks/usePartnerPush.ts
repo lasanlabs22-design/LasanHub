@@ -74,6 +74,8 @@ export function usePartnerPush(
 
       if (data?.type === "work") {
         navigation.navigate("Main", { screen: "Work" });
+      } else if (data?.type === "hoarding") {
+        navigation.navigate("Hoardings");
       } else {
         // Profile reviews and anything else land on the full list
         navigation.navigate("Notifications");

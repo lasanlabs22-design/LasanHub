@@ -29,6 +29,7 @@ import type { RootNavigation } from "../navigation/types";
 const META: Record<PartnerNotification["type"], { icon: string; colour: string }> = {
   work: { icon: "briefcase-outline", colour: colors.primary },
   profile: { icon: "shield-check-outline", colour: colors.successText },
+  hoarding: { icon: "billboard", colour: colors.primary },
 };
 
 export default function NotificationsScreen() {
@@ -85,6 +86,11 @@ export default function NotificationsScreen() {
     // Anything about a job takes them to the Work tab
     if (item.type === "work") {
       navigation.navigate("Main", { screen: "Work" });
+    }
+
+    // Approved or sent back — show them their list
+    if (item.type === "hoarding") {
+      navigation.navigate("Hoardings");
     }
   };
 
